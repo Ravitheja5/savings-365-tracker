@@ -1,0 +1,212 @@
+$html = @'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>365-Day Savings Challenge</title>
+  <meta name="theme-color" content="#059669" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #f3f4f6; color: #111827; padding-bottom: 40px; }
+    .container { max-width: 480px; margin: 0 auto; padding: 12px; }
+    .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .title { font-size: 18px; font-weight: 800; color: #065f46; }
+    .goal-btn { font-size: 12px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+    .stats { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .jar-wrap { width: 64px; height: 84px; border: 3px solid #059669; border-radius: 10px 10px 16px 16px; position: relative; overflow: hidden; background: #ecfdf5; flex-shrink: 0; }
+    .jar-fill { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(180deg, #10b981, #047857); transition: height 0.35s ease; }
+    .jar-pct { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #064e3b; }
+    .nums { flex: 1; }
+    .big-num { font-size: 26px; font-weight: 800; color: #059669; }
+    .sub-num { font-size: 13px; color: #6b7280; margin-top: 2px; }
+    .badges { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .badge { font-size: 12px; font-weight: 600; background: #f9fafb; border: 1px solid #e5e7eb; padding: 5px 9px; border-radius: 8px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .btn { padding: 11px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-primary { background: #059669; color: #fff; }
+    .btn-secondary { background: #fff; color: #065f46; border: 1.5px solid #059669; }
+    .quick-row { display: flex; gap: 8px; }
+    .quick-row input { flex: 1; padding: 10px 12px; border: 1.5px solid #d1d5db; border-radius: 10px; font-size: 14px; }
+    .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+    .chip { padding: 6px 12px; border-radius: 20px; border: 1px solid #d1d5db; background: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: #059669; color: #fff; border-color: #059669; }
+    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .tile { background: #fff; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 12px 0; text-align: center; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; user-select: none; transition: transform 0.1s; }
+    .tile:active { transform: scale(0.94); }
+    .tile.saved { background: #059669; border-color: #059669; color: #fff; }
+    .backup-row { display: flex; gap: 8px; margin-top: 8px; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 24px; font-size: 13px; font-weight: 600; display: none; z-index: 99; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="title" id="goalTitle">365-Day Savings</div>
+        <button class="goal-btn" onclick="editGoal()">Edit Goal</button>
+      </div>
+      <div class="stats">
+        <div class="jar-wrap">
+          <div class="jar-fill" id="jarFill" style="height:0%"></div>
+          <div class="jar-pct" id="jarPct">0%</div>
+        </div>
+        <div class="nums">
+          <div class="big-num" id="savedTotal">₹0</div>
+          <div class="sub-num">of ₹66,795 goal • <span id="savedDays">0</span>/365 days</div>
+          <div class="badges">
+            <span class="badge" id="streakBadge">🔥 Streak: 0d</span>
+            <span class="badge" id="weekBadge">📅 This Week: ₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="luckyPick()">🎲 Lucky Pick</button>
+      <button class="btn btn-secondary" onclick="shareProgress()">📸 Share Card</button>
+    </div>
+
+    <div class="card">
+      <div class="quick-row">
+        <input type="number" id="cashInput" placeholder="Cash in hand (e.g., 150)" min="1" max="365" />
+        <button class="btn btn-primary" onclick="quickPick()">Pick</button>
+      </div>
+    </div>
+
+    <div class="filters">
+      <button class="chip active" onclick="setFilter('all', this)">All (365)</button>
+      <button class="chip" onclick="setFilter('pending', this)">Pending</button>
+      <button class="chip" onclick="setFilter('saved', this)">Saved</button>
+      <button class="chip" onclick="setFilter('1-100', this)">₹1–100</button>
+      <button class="chip" onclick="setFilter('101-250', this)">₹101–250</button>
+      <button class="chip" onclick="setFilter('251-365', this)">₹251–365</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="card" style="margin-top:14px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Backup / Restore Data</div>
+      <div class="backup-row">
+        <button class="btn btn-secondary" style="flex:1" onclick="copyBackup()">Copy Backup</button>
+        <button class="btn btn-secondary" style="flex:1" onclick="restoreBackup()">Restore</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEY = 'savings_365_v1';
+    let state = JSON.parse(localStorage.getItem(KEY) || '{"goal":"365-Day Savings","saved":{}}');
+    let currentFilter = 'all';
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = 'none', 2200);
+    }
+    function toggle(n) {
+      if (state.saved[n]) { delete state.saved[n]; toast(`Removed ₹${n}`); }
+      else { state.saved[n] = new Date().toISOString().slice(0,10); toast(`Saved ₹${n}! 🎉`); }
+      save();
+    }
+    function editGoal() {
+      const g = prompt('Enter your savings goal name:', state.goal);
+      if (g && g.trim()) { state.goal = g.trim(); save(); }
+    }
+    function luckyPick() {
+      const pending = [];
+      for (let i = 1; i <= 365; i++) if (!state.saved[i]) pending.push(i);
+      if (!pending.length) return toast('All 365 days completed! 🏆');
+      const pick = pending[Math.floor(Math.random() * pending.length)];
+      if (confirm(`Lucky Pick: Save ₹${pick} today?`)) { state.saved[pick] = new Date().toISOString().slice(0,10); save(); toast(`Saved ₹${pick}!`); }
+    }
+    function quickPick() {
+      const val = parseInt(document.getElementById('cashInput').value, 10);
+      if (!val || val < 1) return toast('Enter an amount (₹1–₹365)');
+      let best = null;
+      for (let i = Math.min(val, 365); i >= 1; i--) if (!state.saved[i]) { best = i; break; }
+      if (!best) return toast('No smaller pending amount found!');
+      if (confirm(`Best match for ₹${val} is ₹${best}. Mark saved?`)) {
+        state.saved[best] = new Date().toISOString().slice(0,10);
+        document.getElementById('cashInput').value = '';
+        save(); toast(`Saved ₹${best}!`);
+      }
+    }
+    function setFilter(f, el) {
+      currentFilter = f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    }
+    function getStreak(dates) {
+      const unique = [...new Set(dates)].sort().reverse();
+      if (!unique.length) return 0;
+      let streak = 0, d = new Date();
+      for (let i = 0; i < 365; i++) {
+        const ds = d.toISOString().slice(0,10);
+        if (unique.includes(ds)) { streak++; d.setDate(d.getDate() - 1); }
+        else if (i === 0) { d.setDate(d.getDate() - 1); continue; }
+        else break;
+      }
+      return streak;
+    }
+    function copyBackup() {
+      const code = btoa(JSON.stringify(state));
+      navigator.clipboard.writeText(code).then(() => toast('Backup code copied!')).catch(() => prompt('Copy backup code:', code));
+    }
+    function restoreBackup() {
+      const code = prompt('Paste your backup code:');
+      if (!code) return;
+      try { state = JSON.parse(atob(code.trim())); save(); toast('Progress restored!'); }
+      catch { toast('Invalid backup code'); }
+    }
+    function shareProgress() {
+      const keys = Object.keys(state.saved).map(Number);
+      const total = keys.reduce((a,b) => a+b, 0);
+      const text = `My ${state.goal} Progress: ₹${total.toLocaleString('en-IN')} / ₹66,795 (${keys.length}/365 days done)!`;
+      if (navigator.share) navigator.share({ title: state.goal, text }).catch(()=>{});
+      else { navigator.clipboard.writeText(text); toast('Progress text copied!'); }
+    }
+    function render() {
+      document.getElementById('goalTitle').textContent = state.goal;
+      const keys = Object.keys(state.saved).map(Number);
+      const total = keys.reduce((a,b) => a+b, 0);
+      const pct = Math.min(100, Math.round((total / 66795) * 100));
+      document.getElementById('savedTotal').textContent = '₹' + total.toLocaleString('en-IN');
+      document.getElementById('savedDays').textContent = keys.length;
+      document.getElementById('jarFill').style.height = pct + '%';
+      document.getElementById('jarPct').textContent = pct + '%';
+      document.getElementById('streakBadge').textContent = '🔥 Streak: ' + getStreak(Object.values(state.saved)) + 'd';
+
+      const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 6);
+      const weekStr = weekAgo.toISOString().slice(0,10);
+      const weekSum = Object.entries(state.saved).reduce((s, [k, v]) => v >= weekStr ? s + Number(k) : s, 0);
+      document.getElementById('weekBadge').textContent = '📅 This Week: ₹' + weekSum.toLocaleString('en-IN');
+
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= 365; i++) {
+        const isSaved = !!state.saved[i];
+        if (currentFilter === 'saved' && !isSaved) continue;
+        if (currentFilter === 'pending' && isSaved) continue;
+        if (currentFilter === '1-100' && i > 100) continue;
+        if (currentFilter === '101-250' && (i < 101 || i > 250)) continue;
+        if (currentFilter === '251-365' && i < 251) continue;
+        const div = document.createElement('div');
+        div.className = 'tile' + (isSaved ? ' saved' : '');
+        div.textContent = '₹' + i;
+        div.onclick = () => toggle(i);
+        grid.appendChild(div);
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
+'@
+
+Set-Content -Path "index.html" -Value $html -Encoding UTF8
+ls
