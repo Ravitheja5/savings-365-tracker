@@ -24,7 +24,7 @@
     .badges { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .badge { font-size: 12px; font-weight: 600; background: #f9fafb; border: 1px solid #e5e7eb; padding: 5px 9px; border-radius: 8px; }
 
-    .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .btn { padding: 11px 8px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: #059669; color: #fff; }
@@ -91,10 +91,15 @@
       </div>
     </div>
 
+        <div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.45;">
+      <strong>⚠️ Important:</strong> Your data is saved only on this phone/browser. Clearing browser data or changing phones will delete it. Tap <strong>Copy Backup</strong> below regularly.<br>
+      <strong>ముఖ్య గమనిక:</strong> మీ డేటా ఈ ఫోన్/బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతుంది. బ్రౌజర్ డేటా క్లియర్ చేసినా లేదా ఫోన్ మార్చినా పోతుంది. కాబట్టి క్రమం తప్పకుండా కింద ఉన్న <strong>Copy Backup</strong> నొక్కి కోడ్‌ని సేవ్ చేసుకోండి.
+    </div>
+
     <div class="actions">
       <button class="btn btn-primary" onclick="luckyPick()">🎲 Lucky</button>
       <button class="btn btn-secondary" onclick="openHistory()">📜 History</button>
-      <button class="btn btn-secondary" id="undoTopBtn" onclick="undoLast()" disabled>↩ Undo</button>
+
     </div>
 
     <div class="card">
@@ -129,7 +134,7 @@
 
   <div class="toast" id="toast">
     <span id="toastText"></span>
-    <button class="toast-undo" id="toastUndoBtn" style="display:none" onclick="undoLast()">Undo</button>
+
   </div>
 
   <div class="modal-backdrop" id="modalBackdrop">
@@ -158,7 +163,7 @@
 
     function pushUndo() {
       lastSnapshot = JSON.stringify(state);
-      document.getElementById('undoTopBtn').disabled = false;
+      const _ut = document.getElementById('undoTopBtn'); if (_ut) _ut.disabled = false;
     }
 
     function undoLast() {
@@ -166,7 +171,7 @@
       state = JSON.parse(lastSnapshot);
       if (!state.notes) state.notes = {};
       lastSnapshot = null;
-      document.getElementById('undoTopBtn').disabled = true;
+      const _ut = document.getElementById('undoTopBtn'); if (_ut) _ut.disabled = true;
       save();
       toast('Undone!', false);
     }
@@ -174,7 +179,7 @@
     function toast(msg, showUndo = false) {
       const t = document.getElementById('toast');
       document.getElementById('toastText').textContent = msg;
-      document.getElementById('toastUndoBtn').style.display = showUndo && lastSnapshot ? 'inline-block' : 'none';
+      const _tu = document.getElementById('toastUndoBtn'); if (_tu) _tu.style.display = 'none';
       t.style.display = 'flex';
       clearTimeout(window._tt);
       window._tt = setTimeout(() => { t.style.display = 'none'; }, showUndo ? 3600 : 2200);
@@ -522,4 +527,5 @@
   <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }</script>
 </body>
 </html>
+
 
