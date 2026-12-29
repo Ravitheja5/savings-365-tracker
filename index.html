@@ -38,33 +38,34 @@
     .chip { padding: 6px 12px; border-radius: 20px; border: 1px solid #d1d5db; background: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .chip.active { background: #059669; color: #fff; border-color: #059669; }
     .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-    .tile { background: #fff; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 12px 0; text-align: center; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; user-select: none; transition: transform 0.1s; }
+    .tile { background: #fff; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 12px 0; text-align: center; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; user-select: none; transition: transform 0.1s; position: relative; }
     .tile:active { transform: scale(0.94); }
     .tile.saved { background: #059669; border-color: #059669; color: #fff; }
+    .tile.has-note::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #fde047; }
     .backup-row { display: flex; gap: 8px; margin-top: 8px; }
 
-    /* Toast with Undo */
     .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 14px; border-radius: 24px; font-size: 13px; font-weight: 600; display: none; align-items: center; gap: 12px; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,0.2); max-width: 92vw; }
     .toast-undo { background: #10b981; color: #fff; border: none; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    /* In-App Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; backdrop-filter: blur(2px); }
     .modal-backdrop.open { display: flex; }
     .modal { background: #fff; width: 100%; max-width: 360px; border-radius: 18px; padding: 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.2); animation: pop 0.15s ease-out; max-height: 82vh; display: flex; flex-direction: column; }
     @keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .modal-title { font-size: 17px; font-weight: 800; color: #111827; margin-bottom: 6px; }
-    .modal-msg { font-size: 14px; color: #4b5563; line-height: 1.45; margin-bottom: 14px; }
+    .modal-msg { font-size: 14px; color: #4b5563; line-height: 1.45; margin-bottom: 14px; white-space: pre-line; }
     .modal-input { width: 100%; padding: 11px 12px; border: 1.5px solid #d1d5db; border-radius: 10px; font-size: 14px; margin-bottom: 14px; outline: none; }
     .modal-input:focus { border-color: #059669; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
     .modal-actions .btn { flex: 1; padding: 10px; }
 
-    /* History List */
     .history-list { overflow-y: auto; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; }
-    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .history-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; }
     .history-amt { font-size: 15px; font-weight: 800; color: #059669; }
     .history-date { font-size: 12px; color: #6b7280; margin-top: 2px; }
-    .history-del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .history-note { font-size: 12px; color: #374151; margin-top: 4px; background: #ecfdf5; border-left: 3px solid #10b981; padding: 4px 8px; border-radius: 4px; word-break: break-word; }
+    .history-btns { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+    .history-edit { background: #fff; color: #065f46; border: 1px solid #a7f3d0; padding: 4px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .history-del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 4px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -123,13 +124,11 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
   <div class="toast" id="toast">
     <span id="toastText"></span>
     <button class="toast-undo" id="toastUndoBtn" style="display:none" onclick="undoLast()">Undo</button>
   </div>
 
-  <!-- In-App Reusable Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
       <div class="modal-title" id="modalTitle"></div>
@@ -142,7 +141,10 @@
 
   <script>
     const KEY = 'savings_365_v1';
-    let state = JSON.parse(localStorage.getItem(KEY) || '{"goal":"365-Day Savings","saved":{}}');
+    let state = JSON.parse(localStorage.getItem(KEY) || '{"goal":"365-Day Savings","saved":{},"notes":{}}');
+    if (!state.notes || typeof state.notes !== 'object') state.notes = {};
+    if (!state.saved || typeof state.saved !== 'object') state.saved = {};
+
     let currentFilter = 'all';
     let lastSnapshot = null;
 
@@ -159,6 +161,7 @@
     function undoLast() {
       if (!lastSnapshot) return;
       state = JSON.parse(lastSnapshot);
+      if (!state.notes) state.notes = {};
       lastSnapshot = null;
       document.getElementById('undoTopBtn').disabled = true;
       save();
@@ -176,6 +179,12 @@
 
     function closeModal() {
       document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
     function showModal({ title, msg = '', inputVal = null, inputPlaceholder = '', historyMode = false, buttons = [] }) {
@@ -214,16 +223,76 @@
       if (e.target.id === 'modalBackdrop') closeModal();
     });
 
+    function openNoteStep(n, isNewSave = true) {
+      const existingNote = state.notes[n] || '';
+      showModal({
+        title: isNewSave ? `Add Note for ₹${n} (Optional)` : `Edit Note for ₹${n}`,
+        msg: 'Write why or when you saved this amount:',
+        inputVal: existingNote,
+        inputPlaceholder: 'e.g., Skipped snacks, birthday money...',
+        buttons: [
+          { label: 'Cancel', className: 'btn-secondary', onClick: closeModal },
+          {
+            label: 'Save',
+            className: 'btn-primary',
+            onClick: (val) => {
+              pushUndo();
+              if (isNewSave && !state.saved[n]) {
+                state.saved[n] = new Date().toISOString().slice(0, 10);
+              }
+              const cleaned = (val || '').trim();
+              if (cleaned) {
+                state.notes[n] = cleaned;
+              } else {
+                delete state.notes[n];
+              }
+              save();
+              closeModal();
+              toast(isNewSave ? `Saved ₹${n}! 🎉` : `Note updated for ₹${n}`, true);
+            }
+          }
+        ]
+      });
+    }
+
     function toggle(n) {
-      pushUndo();
       if (state.saved[n]) {
-        delete state.saved[n];
-        save();
-        toast(`Removed ₹${n}`, true);
+        const noteText = state.notes[n] ? `\nNote: ${state.notes[n]}` : '\n(No note added yet)';
+        showModal({
+          title: `₹${n} Saved on ${state.saved[n]}`,
+          msg: `What would you like to do?${noteText}`,
+          buttons: [
+            {
+              label: 'Remove',
+              className: 'btn-danger',
+              onClick: () => {
+                pushUndo();
+                delete state.saved[n];
+                save();
+                closeModal();
+                toast(`Removed ₹${n}`, true);
+              }
+            },
+            {
+              label: state.notes[n] ? 'Edit Note' : '+ Add Note',
+              className: 'btn-primary',
+              onClick: () => openNoteStep(n, false)
+            }
+          ]
+        });
       } else {
-        state.saved[n] = new Date().toISOString().slice(0, 10);
-        save();
-        toast(`Saved ₹${n}! 🎉`, true);
+        showModal({
+          title: `Confirm ₹${n}`,
+          msg: `Are you sure you want to confirm and save ₹${n} today?`,
+          buttons: [
+            { label: 'Cancel', className: 'btn-secondary', onClick: closeModal },
+            {
+              label: 'Confirm',
+              className: 'btn-primary',
+              onClick: () => openNoteStep(n, true)
+            }
+          ]
+        });
       }
     }
 
@@ -259,19 +328,13 @@
       const pick = pending[Math.floor(Math.random() * pending.length)];
       showModal({
         title: '🎲 Lucky Pick',
-        msg: `Save ₹${pick} today and mark it done?`,
+        msg: `Save ₹${pick} today? Confirm to add an optional note.`,
         buttons: [
           { label: 'Skip', className: 'btn-secondary', onClick: closeModal },
           {
-            label: `Save ₹${pick}`,
+            label: 'Confirm',
             className: 'btn-primary',
-            onClick: () => {
-              pushUndo();
-              state.saved[pick] = new Date().toISOString().slice(0, 10);
-              save();
-              closeModal();
-              toast(`Saved ₹${pick}! 🎉`, true);
-            }
+            onClick: () => openNoteStep(pick, true)
           }
         ]
       });
@@ -285,19 +348,15 @@
       if (!best) return toast('No smaller pending amount found!');
       showModal({
         title: 'Best Match Found',
-        msg: `For ₹${val} in hand, the closest pending box is ₹${best}. Mark saved?`,
+        msg: `For ₹${val} in hand, the closest pending box is ₹${best}. Confirm to proceed?`,
         buttons: [
           { label: 'Cancel', className: 'btn-secondary', onClick: closeModal },
           {
-            label: `Save ₹${best}`,
+            label: 'Confirm',
             className: 'btn-primary',
             onClick: () => {
-              pushUndo();
-              state.saved[best] = new Date().toISOString().slice(0, 10);
               document.getElementById('cashInput').value = '';
-              save();
-              closeModal();
-              toast(`Saved ₹${best}!`, true);
+              openNoteStep(best, true);
             }
           }
         ]
@@ -306,7 +365,7 @@
 
     function openHistory() {
       const entries = Object.entries(state.saved)
-        .map(([amt, date]) => ({ amt: Number(amt), date }))
+        .map(([amt, date]) => ({ amt: Number(amt), date, note: state.notes[amt] || '' }))
         .sort((a, b) => b.date.localeCompare(a.date) || b.amt - a.amt);
 
       const histEl = document.getElementById('modalHistory');
@@ -318,13 +377,19 @@
         entries.forEach(item => {
           const row = document.createElement('div');
           row.className = 'history-item';
+          const noteHtml = item.note ? `<div class="history-note">${escapeHtml(item.note)}</div>` : '';
           row.innerHTML = `
-            <div>
+            <div style="flex:1;">
               <div class="history-amt">₹${item.amt}</div>
               <div class="history-date">${item.date}</div>
+              ${noteHtml}
             </div>
-            <button class="history-del">Remove</button>
+            <div class="history-btns">
+              <button class="history-edit">${item.note ? 'Edit Note' : '+ Note'}</button>
+              <button class="history-del">Remove</button>
+            </div>
           `;
+          row.querySelector('.history-edit').onclick = () => openNoteStep(item.amt, false);
           row.querySelector('.history-del').onclick = () => {
             pushUndo();
             delete state.saved[item.amt];
@@ -367,7 +432,7 @@
     }
 
     function copyBackup() {
-      const code = btoa(JSON.stringify(state));
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
       navigator.clipboard.writeText(code)
         .then(() => toast('Backup code copied!'))
         .catch(() => {
@@ -395,7 +460,15 @@
               if (!code || !code.trim()) return closeModal();
               try {
                 pushUndo();
-                state = JSON.parse(atob(code.trim()));
+                let decoded;
+                try {
+                  decoded = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+                } catch {
+                  decoded = JSON.parse(atob(code.trim()));
+                }
+                if (!decoded.notes) decoded.notes = {};
+                if (!decoded.saved) decoded.saved = {};
+                state = decoded;
                 save();
                 closeModal();
                 toast('Progress restored!', true);
@@ -434,7 +507,7 @@
         if (currentFilter === '101-250' && (i < 101 || i > 250)) continue;
         if (currentFilter === '251-365' && i < 251) continue;
         const div = document.createElement('div');
-        div.className = 'tile' + (isSaved ? ' saved' : '');
+        div.className = 'tile' + (isSaved ? ' saved' : '') + (isSaved && state.notes[i] ? ' has-note' : '');
         div.textContent = '₹' + i;
         div.onclick = () => toggle(i);
         grid.appendChild(div);
